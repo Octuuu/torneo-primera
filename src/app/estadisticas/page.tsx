@@ -3,125 +3,87 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { EstadisticaJugador, Equipo } from '@/lib/types';
+import { Barlow_Semi_Condensed } from 'next/font/google';
 
-type Categoria = 'ppg' | 'rpg' | 'apg' | 'triples_anotados';
+const barlow = Barlow_Semi_Condensed({ subsets: ['latin'], weight: ['500', '700'] });
 
-const CATEGORIAS: { value: Categoria; label: string }[] = [
-  { value: 'ppg', label: 'Puntos (PPG)' },
-  { value: 'rpg', label: 'Rebotes (RPG)' },
-  { value: 'apg', label: 'Asistencias (APG)' },
+const CATEGORIAS = [
+  { value: 'ppg', label: 'Puntos' },
+  { value: 'rpg', label: 'Rebotes' },
+  { value: 'apg', label: 'Asistencias' },
   { value: 'triples_anotados', label: 'Triples' },
-];
+] as const;
 
 export default function EstadisticasPage() {
   const [stats, setStats] = useState<EstadisticaJugador[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
-  const [categoria, setCategoria] = useState<Categoria>('ppg');
+  const [categoria, setCategoria] = useState<(typeof CATEGORIAS)[number]['value']>('ppg');
   const [equipoFiltro, setEquipoFiltro] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const supabase = createClient();
-
-    async function fetchData() {
-      setLoading(true);
-      const [statsRes, equiposRes] = await Promise.all([
-        supabase.from('vista_estadisticas_jugadores').select('*'),
-        supabase.from('equipos').select('*').eq('activo', true).order('nombre'),
-      ]);
-      setStats((statsRes.data ?? []) as EstadisticaJugador[]);
-      setEquipos((equiposRes.data ?? []) as Equipo[]);
+    Promise.all([
+      supabase.from('vista_estadisticas_jugadores').select('*'),
+      supabase.from('equipos').select('*').eq('activo', true).order('nombre'),
+    ]).then(([s, e]) => {
+      setStats((s.data ?? []) as EstadisticaJugador[]);
+      setEquipos((e.data ?? []) as Equipo[]);
       setLoading(false);
-    }
-
-    fetchData();
+    });
   }, []);
 
   const filtered = stats
-    .filter((s) => (!equipoFiltro ? true : s.equipo_id === equipoFiltro))
-    .sort((a, b) => (b[categoria] as number) - (a[categoria] as number));
+    .filter((s) => !equipoFiltro || s.equipo_id === equipoFiltro)
+    .sort((a, b) => Number(b[categoria]) - Number(a[categoria]));
 
   return (
-    <div>
-      <h1 className="mb-6 text-xl font-bold">Estadísticas de Jugadores</h1>
+    <div className={`${barlow.className} text-[#10233F]`}>
+      <h1 className="mb-4 border-b-4 border-[#10233F] pb-2 text-4xl font-bold">Estadísticas</h1>
 
-      {/* Filters */}
-      <div className="mb-4 flex flex-wrap gap-3">
-        <select
-          value={categoria}
-          onChange={(e) => setCategoria(e.target.value as Categoria)}
-          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-        >
-          {CATEGORIAS.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={equipoFiltro}
-          onChange={(e) => setEquipoFiltro(e.target.value)}
-          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-        >
-          <option value="">Todos los equipos</option>
-          {equipos.map((eq) => (
-            <option key={eq.id} value={eq.id}>
-              {eq.nombre}
-            </option>
-          ))}
-        </select>
+      <div className="mb-3 grid grid-cols-2 gap-1 sm:flex">
+        {CATEGORIAS.map((c) => (
+          <button
+            key={c.value}
+            onClick={() => setCategoria(c.value)}
+            aria-pressed={categoria === c.value}
+            className={`px-4 py-2.5 text-lg font-bold ${categoria === c.value ? 'bg-[#10233F] text-white' : 'bg-slate-100'}`}
+          >
+            {c.label}
+          </button>
+        ))}
       </div>
+      <select
+        aria-label="Filtrar por equipo"
+        value={equipoFiltro}
+        onChange={(e) => setEquipoFiltro(e.target.value)}
+        className="mb-4 w-full border-2 border-slate-300 bg-white px-3 py-2 text-base sm:w-72"
+      >
+        <option value="">Todos los equipos</option>
+        {equipos.map((eq) => (
+          <option key={eq.id} value={eq.id}>{eq.nombre}</option>
+        ))}
+      </select>
 
       {loading ? (
-        <p className="text-sm text-gray-400">Cargando estadísticas…</p>
+        <p className="text-lg text-slate-500">Cargando estadísticas…</p>
+      ) : filtered.length === 0 ? (
+        <p className="text-lg text-slate-500">No hay estadísticas para este equipo.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
-                <th className="px-4 py-3">#</th>
-                <th className="px-4 py-3">Jugador</th>
-                <th className="px-4 py-3">Equipo</th>
-                <th className="px-4 py-3 text-center">PJ</th>
-                <th className="px-4 py-3 text-center">PPG</th>
-                <th className="px-4 py-3 text-center">RPG</th>
-                <th className="px-4 py-3 text-center">APG</th>
-                <th className="px-4 py-3 text-center">3PT</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s, i) => (
-                <tr key={s.jugador_id} className="border-b border-gray-50 hover:bg-gray-50">
-                  <td className="px-4 py-3 font-bold text-orange-600">{i + 1}</td>
-                  <td className="px-4 py-3 font-medium">
-                    {s.nombre} {s.apellido}
-                    <span className="ml-1 text-xs text-gray-400">#{s.dorsal}</span>
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">{s.equipo_corto}</td>
-                  <td className="px-4 py-3 text-center">{s.partidos_jugados}</td>
-                  <td className={`px-4 py-3 text-center ${categoria === 'ppg' ? 'font-bold text-orange-600' : ''}`}>
-                    {s.ppg.toFixed(1)}
-                  </td>
-                  <td className={`px-4 py-3 text-center ${categoria === 'rpg' ? 'font-bold text-orange-600' : ''}`}>
-                    {s.rpg.toFixed(1)}
-                  </td>
-                  <td className={`px-4 py-3 text-center ${categoria === 'apg' ? 'font-bold text-orange-600' : ''}`}>
-                    {s.apg.toFixed(1)}
-                  </td>
-                  <td
-                    className={`px-4 py-3 text-center ${categoria === 'triples_anotados' ? 'font-bold text-orange-600' : ''}`}
-                  >
-                    {s.triples_anotados}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {!loading && filtered.length === 0 && (
-        <p className="mt-6 text-center text-sm text-gray-400">No se encontraron estadísticas.</p>
+        <ol className="divide-y divide-slate-200 bg-white">
+          {filtered.map((s, i) => (
+            <li key={s.jugador_id} className="flex items-center gap-3 py-3 pr-3">
+              <span className={`w-10 shrink-0 py-2 text-center text-lg font-bold ${i === 0 ? 'bg-[#FF7A1A]' : ''}`}>{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-lg font-bold">{s.nombre} {s.apellido}</p>
+                <p className="text-sm text-slate-500">{s.equipo_corto}, dorsal {s.dorsal}, {s.partidos_jugados} PJ</p>
+              </div>
+              <span className="text-3xl font-bold tabular-nums">
+                {categoria === 'triples_anotados' ? s.triples_anotados : Number(s[categoria]).toFixed(1)}
+              </span>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   );

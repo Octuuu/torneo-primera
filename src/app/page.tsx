@@ -1,8 +1,9 @@
 import { createClient } from '@/lib/supabase/server';
 import { LigaInfo, Clasificacion, PartidoConEquipos, EstadisticaJugador } from '@/lib/types';
 import { formatFecha } from '@/lib/utils';
-import { MapPin, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import Portada from '@/components/Portada';
 
 type StatKey =
   | 'ppg'
@@ -65,63 +66,17 @@ export default async function HomePage() {
 
   return (
     <>
-      <div className="relative left-1/2 -mt-6 flex w-screen -translate-x-1/2 flex-col bg-zinc-950">
-        {/* Imagen de fondo ocupando toda la pantalla y ambas secciones */}
-        <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-top bg-no-repeat"
-          style={{ backgroundImage: `url('/inicio_fib.webp')` }}
+      <div className="relative left-1/2 -mt-6 flex w-screen -translate-x-1/2 flex-col bg-[#10233F]">
+        {/* ── PANTALLA 1: PORTADA ─────────────────────── */}
+        <Portada
+          nombre={nombreLiga}
+          sede={sede}
+          descripcion={descripcion}
+          logoUrl={liga?.logo_url}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-zinc-950/75 via-zinc-950/25 to-transparent" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-zinc-950/10 via-zinc-950/35 to-zinc-950/85" />
-
-        {/* ── PANTALLA 1: BANNER INSTITUCIONAL ─────────────────────── */}
-        <section className="relative z-10 mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-6xl flex-col justify-end px-4 pb-16 pt-20 text-white md:justify-center md:py-16">
-          <div className="max-w-md lg:max-w-lg">
-            {sede && (
-              <p className="flex items-center gap-1.5 text-xs text-zinc-200">
-                <MapPin className="h-3.5 w-3.5 text-zinc-300" />
-                {sede}
-              </p>
-            )}
-
-            <div className="mt-3 flex items-center gap-4">
-              {liga?.logo_url && (
-                <img
-                  src={liga.logo_url}
-                  alt={nombreLiga}
-                  className="h-16 w-16 rounded-lg bg-white/10 p-1.5 object-contain"
-                />
-              )}
-              <h1 className="text-3xl font-bold sm:text-5xl text-white tracking-tight">
-                {nombreLiga}
-              </h1>
-            </div>
-
-            {descripcion && (
-              <p className="mt-4 max-w-xl text-sm sm:text-base text-zinc-200 leading-relaxed">
-                {descripcion}
-              </p>
-            )}
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link
-                href="/partidos"
-                className="inline-flex min-w-[140px] items-center justify-center rounded border border-orange-600 bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:border-orange-500 hover:bg-orange-500"
-              >
-                Partidos
-              </Link>
-              <Link
-                href="/clasificacion"
-                className="inline-flex min-w-[140px] items-center justify-center rounded border border-white/80 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white hover:text-zinc-950"
-              >
-                Posiciones
-              </Link>
-            </div>
-          </div>
-        </section>
 
         {/* ── PANTALLA 2: PARTIDOS Y TABLA ────────────────────────── */}
-        <section className="relative z-10 mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-6xl items-center px-4 py-16 lg:py-20">
+        <section className="relative z-10 mx-auto flex w-full max-w-6xl items-center px-4 py-12 md:min-h-[calc(100svh-4rem)] lg:py-20">
           <div className="grid w-full gap-8 lg:grid-cols-12">
             {/* Columna Izquierda: Partidos (7 cols) */}
             <section className="lg:col-span-7 space-y-4">
@@ -174,7 +129,7 @@ export default async function HomePage() {
                         {/* Fila central: Equipos y Marcador */}
                         <div className="grid grid-cols-12 items-center gap-2 py-1">
                           {/* Local */}
-                          <div className="col-span-5 flex items-center gap-2">
+                          <div className="col-span-5 flex min-w-0 items-center gap-2">
                             {p.equipo_local?.escudo_url ? (
                               <img
                                 src={p.equipo_local.escudo_url}
@@ -206,7 +161,7 @@ export default async function HomePage() {
                           </div>
 
                           {/* Visitante */}
-                          <div className="col-span-5 flex items-center justify-end gap-2">
+                          <div className="col-span-5 flex min-w-0 items-center justify-end gap-2">
                             <span className="font-semibold text-zinc-900 text-sm truncate text-right">
                               {p.equipo_visitante?.nombre_corto || p.equipo_visitante?.nombre}
                             </span>
@@ -310,7 +265,7 @@ export default async function HomePage() {
         </section>
       </div>
 
-      {/* ── SECCIÓN 3: ESTADÍSTICAS (FUERA DE LA IMAGEN DE FONDO) ─── */}
+      {/* ── SECCIÓN 3: ESTADÍSTICAS ─── */}
       <section className="py-14 sm:py-16">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3 border-b border-zinc-200 pb-4">
           <div>
@@ -335,9 +290,7 @@ export default async function HomePage() {
               className="overflow-hidden rounded-lg border border-zinc-200 bg-white"
             >
               <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-800">
-                  {cat.titulo}
-                </h3>
+                <h3 className="text-sm font-bold text-zinc-800">{cat.titulo}</h3>
                 <span className="text-[11px] font-semibold text-zinc-400">
                   {cat.unidad}
                 </span>
